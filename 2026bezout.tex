@@ -1,0 +1,1606 @@
+\documentclass[10pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usepackage{mathrice}
+\usepackage{xcolor}
+\usepackage{url}
+%\usepackage[spanish]{babel}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+%\usepackage{tikz}
+%\usepackage{pgfplots}
+\usetikzlibrary{patterns}
+
+\newcommand{\bref}[3]{{\footnotesize \it #1. {#2} (#3)}}
+
+\setbeamertemplate{background}{%
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=south west,yshift=10pt] at (current page.south west) {\includegraphics[height=0.4cm]{mathrice-RVB-Web.jpg}};
+\end{tikzpicture}}
+
+\title{Estimation d’erreur dans les simulations numériques} %sSlides du Coloquio Uruguayo (retrouver le vrai titre, nom d'un chien)}
+\author{Franz Chouly 
+\hspace{30em}
+\\[1em] Centro de Matemática (CMAT) -- IRL-2030 CNRS IFUMI\\ Facultad de Ciencias, Universidad de la República \\[1em] avec \\
+Huu Phuoc Bui y %Rapha\"el Bulle, 
+Guillermo Bustos\\[1em]
+et
+\\[0em] St\'ephane Bordas, Marek Bucki, %Marcelo Forets, 
+Michel Duprez, 
+Sofia Llavayol, Alejandro Passeggi y Pierre-Yves Rohan} %{y Mauricio Velasco} % Raphael Bulle, Jack Hale, Patrick Hild, Rodolfo Araya, Mathieu Fabre
+\date{Juillet 2026}
+
+\begin{document}
+
+\begin{frame}
+	\titlepage
+\end{frame}
+
+\section{Simulation numérique}
+
+\begin{frame}{Une simulation num\'erique repr\'esentative}
+    
+%    {Caso de prueba: Talón humano}
+    \begin{columns}
+        \column{0.35\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_model.png}
+            \caption{Talon humain}
+        \end{figure}
+
+        \column{0.4\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/neumann.png}
+            \caption{Pression uniforme au niveau du talon}
+        \end{figure}
+        \end{columns}
+    
+\begin{itemize}
+    \item 
+    Prédiction 
+    de lésions
+{\footnotesize 
+(Marek Bucki, TwinSight)}.
+    \item Autres exemples en aéronautique, etc. 
+    \bref{Turner et al}{}{1956}
+    %{\scriptsize (Turner et al., 1956)}
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Simulation numérique}
+    
+\begin{itemize}
+    \item \emph{Simulation numérique :} un algorithme qui produit des nombres. 
+    
+    \bigskip
+    
+    \item \emph{Calcul scientifique :} la conception d’algorithmes pour la simulation numérique. 
+    
+    \bigskip 
+    
+    \item \emph{Analyse numérique :} branche des mathématiques qui étudie les propriétés des algorithmes de simulation numérique.
+\end{itemize}    
+    
+\end{frame}
+
+\begin{frame}{Une classe de modèles}
+    
+\emph{Modèles $\mathbf{M}$ mathématiques-physiques quantitatifs et prédictifs :}
+
+\bigskip
+
+\begin{itemize}
+    \item \emph{entrée (E)} $\longrightarrow \mathbf{M} \longrightarrow$ \emph{sortie (S)}
+    
+    \medskip 
+    
+    \item $S=\mathbf{M}(E)$ : une équation est résolue
+    
+    \medskip
+    
+    {\scriptsize{} Ex : \textbf{E.D.O.}, \textbf{E.D.P.}, {E.D. stochastique}, équation integro-différentielle, etc. }
+    
+    \medskip 
+    
+    \item Basés sur des principes et des lois physiques 
+    
+    \medskip
+    
+    {\scriptsize{} Ex : lois de Newton, etc. }
+    
+    \medskip
+    
+    \item \emph{sortie (S)} $\simeq$ état final d’un système physique.
+\end{itemize}
+    
+\end{frame}
+
+\begin{frame}{Oscillateur harmonique}
+    
+\emph{Oscillateur harmonique :} exemple de modèle mathématique physique.    
+
+\bigskip
+
+\begin{itemize}
+    \item $E = (x(0), \dot x(0))$ : état à $t=0$,
+    \item $S = (x(T), \dot x(T))$ : état à $t=T$.
+  
+  \medskip
+  
+    \item $\mathbf{M}$ : équation différentielle ordinaire (E.D.O.)
+    \[
+    \ddot x(t) + \omega^2 x(t) = f(t),
+    \]
+    avec $t > 0$,
+
+$\omega > 0$ : pulsation (paramètre),
+
+et $f$ donnée (force, etc.).
+    
+    \medskip
+    
+    {\scriptsize{} Ex : masse-ressort / pendule avec petites oscillations  / circuit électronique, etc.}  
+    
+    \medskip
+    
+    \item Basé sur les lois de Newton / d’Ohm, Ampère, etc.
+\end{itemize}
+    
+\end{frame}
+
+\section{Erreurs}
+
+\begin{frame}{Erreurs de mod\'elisation}
+    
+    \emph{Tous les modèles sont faux, mais certains sont utiles}. (G.E.P. Box)
+    
+    \bigskip
+    
+    \begin{itemize}
+        \item \emph{Simplifications :}
+        
+        Pour un pendule avec oscillations petites :
+        \[
+        \sin(x) \simeq x,
+        \]
+        implique
+        \[
+        \ddot x + \omega^2 \sin(x) = f
+        \longrightarrow
+        \ddot x + \omega^2 x = f.
+        \]
+        
+        \bigskip
+        
+        \item \emph{Mesure des paramètres physiques :}
+        
+        \medskip
+        
+        Pulsation exacte : $\omega = 2\pi \simeq 6.283185307179586$.
+        
+        Medición experimental: $\omega_{\exp} \simeq 6.300000000000000 \neq \omega$.
+        
+        Erreur relative : $0.003$.
+        %0.0026761414789406262
+        
+        \bigskip
+        
+        \item Autres approximations dans la modélisation.
+    \end{itemize}
+    
+\end{frame}
+
+\begin{frame}{Erreurs de modélisation}
+
+Impact des erreurs de modélisation : 
+
+\bigskip
+
+\begin{itemize}
+    \item Oscillateur harmonique avec $(x(0)=1, \dot x(0)=0)$, $f=0$.
+    \item Solution exacte : 
+    \[
+    x(t; \omega) = \cos(\omega t).
+    \]
+    \item Prédiction $(S)$ avec $\omega=2\pi$ et $T=100$ :
+    \[
+    S= x(100; 2\pi) = 1.
+    \]
+    \item Prédiction avec l’erreur de modèle :
+    $\omega_{\exp} = 6.3$ :
+    \[
+    S_{\exp} = x(100; 6.3) \simeq -0.11044716389997422.
+    \]
+ 
+%import numpy as np
+%
+%time = 100
+%
+%# First calculation with omega = 2*pi
+%omega_1 = 2 * np.pi
+%x_at_10_1 = np.cos(omega_1 * time)
+%print(f"The value of x(10) with ω = 2π is: {x_at_10_1}")
+
+%# Second calculation with omega = 6.28
+%omega_2 = 6.3
+%x_at_10_2 = np.cos(omega_2 * time)
+%print(f"The value of x(10) with ω = 6.28 is: {x_at_10_2}") 
+    
+%    The value of x(10) with ω = 2π is: 1.0
+%The value of x(10) with ω = 6.28 is: -0.11044716389997422
+    
+    \item Erreur relative :
+    
+    $1.11$. %1.1104471
+    
+    \item Sensibilité :
+    \[
+    \frac{\partial S}{\partial \omega} = - T \sin (\omega T).
+    \]
+
+    
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Erreurs de discr\'etisation}
+
+Modèle : $\ddot x + \omega^2 x = f$, 
+
+$\omega=2\pi$, $f=0$,
+$(x(0)=1, \dot x(0)=0)$.
+
+$S= x(100; 2\pi) = 1$.
+
+\medskip
+
+\begin{itemize}
+    \item Méthode d’Euler implicite avec $\tau=0.01$.
+
+\includegraphics[width=0.7\textwidth]{ImplicitOA1.png}
+%\includegraphics[width=0.3\textwidth]{ImplicitOA2.png}
+
+    \item Prédiction numérique :
+    $S_\tau = x_\tau(100; 2\pi) \simeq 2.4.10^{-09} \simeq 0.$
+% Detaillar
+%    The value of x at T=100 (using Implicit Euler) is: 2.420459213351313e-09
+
+
+\item Erreur relative : $1.00$.
+
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Erreurs num\'eriques}
+
+%Modelo de referencia 
+Mod\`ele: $\ddot x + \omega^2 x = f$, 
+%
+$\omega=2\pi$, $f=0$,
+$(x(0)=1, \dot x(0)=0)$.
+
+$S= x(100; 2\pi) = 1$.
+
+\begin{itemize}
+    \item Crank-Nicolson et $\tau = 0.0001$.
+
+\includegraphics[width=0.5\textwidth]{midpointOA.png}
+
+        \item Pr\'ediction num\'erique 
+        (\emph{double pr\'ecision}):
+    $S_\tau = x_\tau^{CN,D}(100; 2\pi) \simeq 0.9999998472108564$.
+
+\item Erreur relative : $1.5.10^{-7}$.
+
+\item Pr\'ediction (\emph{simple pr\'ecision)}):
+    $S_\tau = x_\tau^{CN,S}(100; 2\pi) \simeq 0.9999952912330627$.
+
+\item Erreur relative : $4.7.10^{-6}$.
+
+\end{itemize}
+
+%*   **Double Precision `x_at_T_100`**: `
+%Double : 0.9999998472108564`
+%*   **Single Precision `x_at_T_100`**: `
+%Single : 0.9999952912330627`
+%*   **Absolute Difference**: `4.555977793696542e-06`
+%*   **Relative Error**: `4.555978489800593e-06`
+
+%Relative error between 0.9999998472108564 and 1.0: 
+%1.527891435593176e-07
+%Relative error between 0.9999952912330627 and 1.0: 
+%4.708766937255859e-06
+
+%
+%import numpy as np
+%
+%# First pair
+%actual_value_1 = 1.0
+%approximated_value_1 = 0.9999998472108564
+%relative_error_1 = np.abs(actual_value_1 - approximated_value_1) / np.abs(actual_value_1)
+%print(f"Relative error between {approximated_value_1} and {actual_value_1}: {relative_error_1}")
+
+%# Second pair
+%actual_value_2 = 1.0
+%approximated_value_2 = 0.9999952912330627
+%relative_error_2 = np.abs(actual_value_2 - approximated_value_2) / np.abs(actual_value_2)
+%print(f"Relative error between {approximated_value_2} and {actual_value_2}: {relative_error_2}")
+
+\end{frame}
+
+%Redondeo \dots Euler Ritz
+    
+%Mostrar el resultado del curso    
+    
+%Otras (metodos iterativos) calculacion en tiempo real 
+%Perspectivas : redondeo Papez, Kehlet and Logg, interval arithmetics Maciej, Reachability metodos certificados 
+
+\section{A posteriori}
+
+\begin{frame}{Estimation \emph{a posteriori} et adaptation}
+Probl\`eme de Cauchy:
+%\begin{equation*}
+%    \label{defedo1step}
+    $y' = f(t,y), %\quad 0\leq t \leq T, 
+    \, y(0) = y_0.$
+%\end{equation*}
+%donde $T>0$ y $f:[0,T] \times \mathbb{R} \to \mathbb{R}$ es una funci\'on.
+
+%Podemos hacer variar fácilmente el paso de tiempo a cada iterada en un método de un paso explicito. Cabe hacer lo siguiente:
+%
+%Sea %$(t_n)_{0 \leq n \leq N}$ 
+$0=t_0 < t_1 < t_2 < \ldots < t_N=T$ y
+%una subdivisión arbitraria del intervalo $[0,T]$. Definimos: %. %Definimos:
+%\begin{equation*}
+    $\tau_n = t_{n+1} - t_n$. %\quad \forall n.
+%\end{equation*}
+%
+%\end{frame}
+%
+%\begin{frame}{Pouet}
+%
+%\end{frame}
+
+%para todo $0 \leq n < N$.
+%y
+%\begin{equation}
+%    \tau_{\max} = \max_n \tau_n.
+%\end{equation}
+%Luego cambiamos \eqref{def1paso} como sigue:
+%\begin{equation} \label{def1pasovar}
+
+\medskip
+
+Euler explicite: $y_{n+1} = y_n + \tau_n f(t_n, y_n)$.
+
+\bref{L. Euler}{Institutiones calculi differentialis}{1768}
+
+\footnotesize
+\textit{[Problema 85
+(II. Ch.7 (650) p.493)]}
+
+\url{https://scholarlycommons.pacific.edu/euler-works/342/}
+\normalsize
+
+%{\it \scriptsize L. Euler. Institutiones calculi differentialis. 1768.}
+
+\medskip 
+
+Partons de %J.P. Demailly:
+%
+%{\it \textit{J.-P. Demailly}, \scriptsize J. Algebr. Geom. (1992):}
+\bref{J.-P. Demailly}{Analyse num\'erique et \'equations diff\'erentielles}{2016}
+%\bref{J.-P. Demailly}{J. Algebr. Geom.}{1992}
+%\textit{J.-P. Demailly}, J. Algebr. Geom. 1, No. 3, 361--409 (1992; Zbl 0777.32016)
+%FAIRE yn - y(t) - yn et on est OK a un terme d ordre 1 pres. 
+%
+%\noindent
+%Nos acordamos de que el error global es acotada asi:
+\[
+\underbrace{\max_{0 \leq n \leq N} |y_n - y(t_n)|}_{\textsf{erreur de discr\'etisation}}
+ \leq S(T) \sum_{0 \leq n \leq N} |e_n|, \ 
+\underbrace{e_n = y(t_{n+1}) - y(t_n) - \tau_n f(t_n, y(t_n))}_{\textsf{erreur de consistance}}.
+\]
+Def: $p_{n} = f(t_n, y_n)$ ($y_{n+1} = y_n + \tau_n p_n)$ y $f^{[1]} = \partial_t f + (\partial_y f) f$.
+
+Taylor:
+%Con Taylor, error de consistencia: % es dada por
+\[
+%\begin{eqnarray}
+%p_{n+1} - p_n &=& \tau_n f^{[1]} + \dots\\
+e_n = \frac{1}{2} \tau_n^2 f^{[1]}(t_n,y(t_n)) + \mathcal{O}(\tau_n^3),
+%\end{eqnarray}
+\]
+%con $f^{[1]} = f_{,t} + f_{,y} f$.
+%donde $y(t_n)$ es la solución exacta. 
+%Vamos a determinar una estimaci\'on $\eta_n$ de $e_n$
+%Con Taylor (bis):
+%En efecto, con Taylor, tenemos por otro lado
+%\begin{eqnarray*}
+%
+\[ p_{n+1} - p_n = %&=& f(t_{n+1}, y_{n+1}) - f (t_n, y_n)%\\ %&=&
+%f(t_n + \tau_n , y_n + \tau_n f(t_n,y_n) ) - f (t_n, y_n) \\
+%&= &
+%\tau_n f_t' (t_n , y_n ) + \tau_n f_y' ( t_n , y_n ) f ( t_n , y_n ) + \mathcal{O}(\tau_n^2)
+%\\ & =& 
+\tau_n f^{[1]} ( t_n , y_n ) 
++ \mathcal{O}(\tau_n^2).\]
+\end{frame}
+
+\begin{frame}{Estimation \emph{a posteriori} et adaptation}
+
+En bref:
+\[
+\max_{0 \leq n \leq N} |y_n - y(t_n)| \leq S(T) \sum_{0 \leq n \leq N} |e_n|. % \ 
+%e_n = y(t_{n+1}) - y(t_n) - \tau_n f(t_n, y(t_n)).
+\]
+%Definimos $p_{n} = f(t_n, y_n)$ ($y_{n+1} = y_n + \tau_n p_n)$ y $f^{[1]} = \partial_t f + (\partial_y f) f$.
+%
+%Con Taylor, error de consistencia: % es dada por
+\[
+%\begin{eqnarray}
+%p_{n+1} - p_n &=& \tau_n f^{[1]} + \dots\\
+e_n = \frac{1}{2} \tau_n^2 f^{[1]}(t_n,y(t_n)) + \mathcal{O}(\tau_n^3), \quad %.
+%\end{eqnarray}
+%\]
+%con $f^{[1]} = f_{,t} + f_{,y} f$.
+%donde $y(t_n)$ es la solución exacta. 
+%Vamos a determinar una estimaci\'on $\eta_n$ de $e_n$
+%Con Taylor (bis):
+%En efecto, con Taylor, tenemos por otro lado
+%\begin{eqnarray*}
+%
+%\[ 
+p_{n+1} - p_n = %&=& f(t_{n+1}, y_{n+1}) - f (t_n, y_n)%\\ %&=&
+%f(t_n + \tau_n , y_n + \tau_n f(t_n,y_n) ) - f (t_n, y_n) \\
+%&= &
+%\tau_n f_t' (t_n , y_n ) + \tau_n f_y' ( t_n , y_n ) f ( t_n , y_n ) + \mathcal{O}(\tau_n^2)
+%\\ & =& 
+\tau_n f^{[1]} ( t_n , y_n ) 
++ \mathcal{O}(\tau_n^2).\]
+
+%\end{frame}
+
+%\begin{frame}
+
+%\dots\\
+%e_n &=& 1/2 \tau_n^2 f^{[1]} + \dots
+%\end{eqnarray*}
+%donde $y_n$ es la solución aproximada por el método de Euler.
+D\'efinissons l'estimateur \emph{a posteriori}
+\[
+\eta_n = \frac{1}{2} \tau_n ( p_{n+1} - p_n ).
+\]
+%Comentamos que el indicador \emph{a posteriori} $\eta_n$ se calcula únicamente a partir de la solución aproximada $y_n$, y el calculo es fácil, dado que solo involucra la evaluación de $f$.
+On montre
+%Tenemos \( \eta_n \simeq e_n \).
+%\frac{1}{2}
+%\tau_n^2 f^{[1]} ( t_n , y(t_n) ) 
+%+ o(\tau_n^3) = 
+%e_n + o(\tau_n^3).
+%\]
+%* 
+%Nos acordamos que para controlar el error de discretizaci\'on global, es suficiente controlar $\sum_{0 \leq n < N} |e_n|$, que es la suma de los errores de consistencia. 
+%Para Euler explicito, hemos visto que el error de consistencia local es
+%Por otro lado nos acordamos de que el error de consistencia es dada por
+%\[
+%\begin{eqnarray}
+%p_{n+1} - p_n &=& \tau_n f^{[1]} + \dots\\
+%e_n = \frac{1}{2} \tau_n^2 f^{[1]}(t_n,y(t_n)) + \mathcal{O}(\tau_n^3),
+%\end{eqnarray}
+%\]
+%donde $y(t_n)$ es la solución exacta. 
+%Vamos a determinar una estimaci\'on $\eta_n$ de $e_n$
+%En efecto, tenemos por otro lado
+%\begin{eqnarray*}
+%p_{n+1} - p_n &=& f(t_{n+1}, y_{n+1}) - f (t_n, y_n)\\ &=&
+%f(t_n + \tau_n , y_n + \tau_n f(t_n,y_n) ) - f (t_n, y_n) \\
+%&= &
+%\tau_n f_t' (t_n , y_n ) + \tau_n f_y' ( t_n , y_n ) f ( t_n , y_n ) + %\mathcal{O}(\tau_n^2)
+%\\ & =& 
+%\tau_n f^{[1]} ( t_n , y_n ) 
+%+ \mathcal{O}(\tau_n^2). 
+%\dots\\
+%e_n &=& 1/2 \tau_n^2 f^{[1]} + \dots
+%\end{eqnarray*}
+%donde $y_n$ es la solución aproximada por Euler.
+%entonces definimos
+%\[
+%\eta_n := \frac{1}{2} \tau_n ( p_{n+1} - p_n ).
+%\]
+%De esta forma
+%\[
+%\eta_n \simeq e_n,
+%\frac{1}{2}
+%\tau_n^2 f^{[1]} ( t_n , y(t_n) ) 
+%+ o(\tau_n^3) = 
+%e_n + o(\tau_n^3).
+%\]
+%%%%%y 
+%Más precisamente:
+%\begin{eqnarray*}
+%\eta_n %&=& \frac{1}{2} \tau_n ( p_{n+1} - p_n ) \\
+%&=& \frac{1}{2} \tau_n ( \tau_n f^{[1]} ( t_n , y_n ) 
+%+ \mathcal{O}(\tau_n^2) ) \\
+%&=& \frac{1}{2} \tau_n^2 f^{[1]} ( t_n , y_n ) 
+%+ \mathcal{O}(\tau_n^3) \\
+%&=& \frac{1}{2} \tau_n^2 f^{[1]} ( t_n , y_n + y(t_n) - y(t_n) ) 
+%+ \mathcal{O}(\tau_n^3) \\
+%&=& \frac{1}{2} \tau_n^2 f^{[1]} ( t_n , y(t_n) + \delta y ) 
+%+ \mathcal{O}(\tau_n^3)
+%\end{eqnarray*}
+%donde
+%\(
+%\delta y := y_n - y(t_{n})
+%\).
+%Ahora, utilizamos la cuota \emph{a priori} (Teorema~\ref{thm:cvorden}) que nos entrega
+%\[
+%| \delta y | \leq CT \tau_n, 
+%\]
+%donde $C T$ es independiente de $\tau_n$.
+%Utilizando Taylor
+%\[
+%f^{[1]} ( t_n , y(t_n) + \delta y ) =
+%f^{[1]} ( t_n , y(t_n)) 
+%+
+%f^{[1]'}_y ( t_n , y(t_n)) \delta y + \mathcal{O}(\delta y^2).
+%\]
+%Finalmente, con lo anterior y la desigualdad triangular, viene
+%\begin{eqnarray*}
+%| \eta_n - e_n| %&=&
+%\left | \frac{1}{2} \tau_n^2 f^{[1]} ( t_n , y(t_n) + \delta y ) 
+%+ \mathcal{O}(\tau_n^3) - 
+%\frac{1}{2} \tau_n^2 f^{[1]}(t_n,y(t_n)) + \mathcal{O}(\tau_n^3)
+%\right |\\
+%&=&
+% \frac{1}{2} \tau_n^2 \left | f^{[1]} ( t_n , y(t_n) + \delta y )  - 
+%f^{[1]}(t_n,y(t_n)) 
+%\right | + \left | \mathcal{O}(\tau_n^3) \right |\\
+%&=&
+%\frac{1}{2} \tau_n^2 \left | f^{[1]'}_y ( t_n , y(t_n)) \delta y + \mathcal{O}(\delta y^2)
+%\right | + \left |\mathcal{O}(\tau_n^3) \right |\\
+%&\leq&
+% \frac{1}{2} \tau_n^2 \left | f^{[1]'}_y ( t_n , y(t_n)) \right | \left |\delta y \right | +  \frac{1}{2} \tau_n^2 \left | \mathcal{O}(\delta y^2)
+%\right | + \left |\mathcal{O}(\tau_n^3) \right |\\
+%&\leq&
+%\frac{1}{2} \tau_n^2 (C' CT \tau_n) +  \frac{1}{2} \tau_n^2 \left | \mathcal{O}((CT \tau_n)^2)
+%\right | + \left |\mathcal{O}(\tau_n^3) \right |
+%\end{eqnarray*}
+%con
+%\[
+%C' := \sup_{0 \leq t \leq T} \left | f^{[1]'}_y ( t_n , y(t_n)) \right |.
+%\]
+%Asumimos esta constante finita, 
+%simplificamos y obtenemos
+\[
+| \eta_n - e_n| \leq \left |\mathcal{O}(\tau_n^3) \right |.
+\]
+%o dicho de otra forma
+\medskip
+$\rightarrow$
+estimateur
+fiable et efficace.
+%Precisamente (y con esfuerzo) probamos que es un \emph{indicador confiable}:
+%\[
+%|e_n| \leq |\eta_n| + \mathcal{O}(\tau_n^3).
+%\]
+%{\it F.C. \& G. Bustos (PREXI Pedeciba 2005)}
+%\bref{F.C. \& G. Bustos}{PREXI Pedeciba}{2025}
+
+%Site web Prexi
+\bref{G. Bustos}{Estudio de métodos adaptativos para ecuaciones diferenciales (\url{10.6084/m9.figshare.30870962.v1})}{2025}
+%Bustos, Guillermo (2025). Estudio de Métodos Adaptativos para Ecuaciones Diferenciales. figshare. Software. https://doi.org/10.6084/m9.figshare.30870962.v1
+
+%Site web mein book
+%https://hdl.handle.net/20.500.12008/55154
+
+\end{frame}
+
+\begin{frame}
+%Esto se puede considerar como un resultado de fiabilidad: si uno no toma en cuenta los términos de alto orden en $\tau_n$, el estimador domina el error de consistencia.
+
+%Aquí no seguimos los métodos tradicionales que adaptan directamente y dinámicamente el paso de tiempo $\tau_n$, tal como presentadas en \cite{demailly,h2010} por ejemplo. De hecho estos métodos carecen por lo general de robusteza y de respaldo teórico fuerte (ver la discusión en la introducción de \cite{feischl2025optimal}). 
+%Preferimos seguir la tecnología presentada
+%en \cite{feischl2025optimal}, que sigue métodos adaptativos clásicos para ecuaciones en derivadas parciales (ver entre otros \cite{carstensen,nochetto}).
+%de Feischl
+%Ver tambien Nochetto, Carsensen
+%que es mas robusta y evita problemas etc
+%Esta tecnología sigue la idea siguiente: \index{m\'etodo adaptativo}
+
+Technologie adaptative:
+\begin{center}
+\textbf{SOLVE} $\rightarrow$
+\textbf{ESTIMATE} $\rightarrow$
+\textbf{MARK} $\rightarrow$
+\textbf{REFINE} %$\rightarrow$
+\end{center}
+{\footnotesize EDP:} \bref{Bonito et al.}{Acta Numerica}{2024}.
+
+{\footnotesize EDO:} \bref{Feischl \& Niederkofler}{AAMS}{2025}.
+
+
+%{\it Bonito et al., 2024 (EDP); Feischl \& Niederkofler, 2025 (EDO).}
+
+\medskip
+
+Init: $\tau_n = 1/N, \quad \forall n$.
+
+\medskip
+
+Avec $(\tau_n)$:
+\begin{enumerate}
+    \item \textbf{SOLVE}. %Calculamos, para todo $n$, $p_n = f(t_n,y_n)$ y
+    $$ 
+    y_{n+1} = y_n + \tau_n p_n, 
+    \qquad
+    p_{n+1} = f(t_{n+1},y_{n+1}), \qquad
+     \forall n.$$
+    \item \textbf{ESTIMATE}. %Calculamos $\eta_n$ (con $y_n$ y $y_{n+1}$):
+    \[\eta_n = \frac{1}{2} \tau_n ( p_{n+1} - p_n ).\]
+    \item \textbf{MARK}. 
+    Intevalles
+    $(t_n;t_{n+1})$ avec $|\eta_n|$ grand. 
+    \item \textbf{REFINE}. 
+    Division \emph{uniquement} des intervalles marqu\'es.
+    \item Retour \`a 1 (\textbf{SOLVE}) avec un nouveau $(\tau_n)$.
+\end{enumerate}
+    
+\end{frame}
+
+\section{Application (EDO)}
+
+\begin{frame}{Pendule avec for\c{c}age}
+
+Pendule avec for\c{c}age ($A \neq 0$, $\omega_0 > 0$):
+%\begin{equation*}
+\(    \label{defpendfor}
+    \ddot p(t) = -\omega^2 \sin(p(t)) + A \sin(\omega_0 t).\)
+%\end{equation*}
+%
+\bref{J.A. Blackburn et al.}{Physica D}{1987}
+%{\it \scriptsize \textit{J. A. Blackburn} et al., Physica D (1987).}
+%\textit{J. A. Blackburn} et al., Physica D 26, 385--395 (1987; Zbl 0613.58023)
+%VOIR AVEC ALEJANDRO Y SOFIA SI OK
+%SI NO VAN DER POL
+
+Technologie adaptative: {it\'eration 1.}   
+\begin{center}
+\includegraphics[width=0.45\textwidth]{prexi/PF1.png}
+\end{center}
+
+%\begin{center}
+%Tecnologia adaptativa: {iteración 1.}    
+%\end{center}
+
+\bref{G. Bustos}{Estudio de métodos adaptativos para ecuaciones diferenciales (\url{10.6084/m9.figshare.30870962.v1})}{2025}
+
+%\bref{G. Bustos}{PREXI Pedeciba}{2025}.
+%{\it G. Bustos. PREXI Pedeciba 2025}. 
+%{\footnotesize Motivado por}
+
+\bref{S. Llavayol \& A. Passeggi}{In Prep}{2025}
+%\medsip
+
+%\bref{{M. J. Capiński} et al}{arXiv:2506.06608}{2025}
+
+
+%\medskip 
+%{\it G. Bustos. PREXI Pedeciba 2025}. Inspirado por
+
+%\medsip
+
+%{\it S. Llavayol y A. Passeggi. In Prep.} 
+
+%{\it {M. J. Capiński} et al. arXiv:2506.06608}.
+
+\end{frame}
+
+\begin{frame}{Pendule avec for\c{c}age}
+
+Pendule avec for\c{c}age ($A\neq 0$, $\omega_0 > 0$):
+%\begin{equation*}
+\(    \label{defpendfor}
+    \ddot p(t) = -\omega^2 \sin(p(t)) + A \sin(\omega_0 t).\)
+%\end{equation*}
+%
+\bref{J.A. Blackburn et al.}{Physica D}{1987}
+%{\it \scriptsize \textit{J. A. Blackburn} et al., Physica D (1987).}
+%\textit{J. A. Blackburn} et al., Physica D 26, 385--395 (1987; Zbl 0613.58023)
+%VOIR AVEC ALEJANDRO Y SOFIA SI OK
+%SI NO VAN DER POL
+
+Technologie adaptative: {it\'eration 2.}  
+%Tecnología adaptativa: {iteración 2.}   
+\begin{center}
+\includegraphics[width=0.45\textwidth]{prexi/PF2.png}
+\end{center}
+
+%\begin{center}
+%Tecnologia adaptativa: {iteración 1.}    
+%\end{center}
+
+\bref{G. Bustos}{Estudio de métodos adaptativos para ecuaciones diferenciales (\url{10.6084/m9.figshare.30870962.v1})}{2025}
+
+%\bref{G. Bustos}{PREXI Pedeciba}{2025}.
+%{\it G. Bustos. PREXI Pedeciba 2025}. 
+%{\footnotesize Motivado por}
+
+\bref{S. Llavayol \& A. Passeggi}{In Prep}{2025}
+%\medsip
+
+%\bref{{M. J. Capiński} et al}{arXiv:2506.06608}{2025}
+
+
+%\medskip 
+%{\it G. Bustos. PREXI Pedeciba 2025}. Inspirado por
+
+%\medsip
+
+%{\it S. Llavayol y A. Passeggi. In Prep.} 
+
+%{\it {M. J. Capiński} et al. arXiv:2506.06608}.
+
+\end{frame}
+
+\begin{frame}{Pendule avec for\c{c}age}
+
+Pendule avec for\c{c}age ($A\neq0$, $\omega_0 > 0$):
+%\begin{equation*}
+\(    \label{defpendfor}
+    \ddot p(t) = -\omega^2 \sin(p(t)) + A \sin(\omega_0 t).\)
+%\end{equation*}
+%
+\bref{J.A. Blackburn et al.}{Physica D}{1987}
+%{\it \scriptsize \textit{J. A. Blackburn} et al., Physica D (1987).}
+%\textit{J. A. Blackburn} et al., Physica D 26, 385--395 (1987; Zbl 0613.58023)
+%VOIR AVEC ALEJANDRO Y SOFIA SI OK
+%SI NO VAN DER POL
+
+Technologie adaptative: {it\'eration 3.}  
+%Tecnología adaptativa: {iteración 3.}   
+\begin{center}
+\includegraphics[width=0.45\textwidth]{prexi/PF3.png}
+\end{center}
+
+%\begin{center}
+%Tecnologia adaptativa: {iteración 1.}    
+%\end{center}
+
+\bref{G. Bustos}{Estudio de métodos adaptativos para ecuaciones diferenciales (\url{10.6084/m9.figshare.30870962.v1})}{2025}
+
+%\bref{G. Bustos}{PREXI Pedeciba}{2025}.
+%{\it G. Bustos. PREXI Pedeciba 2025}. 
+%{\footnotesize Motivado por}
+
+\bref{S. Llavayol \& A. Passeggi}{In Prep}{2025}
+%\medsip
+
+%\bref{{M. J. Capiński} et al}{arXiv:2506.06608}{2025}
+
+%\medskip 
+%{\it G. Bustos. PREXI Pedeciba 2025}. Inspirado por
+
+%\medsip
+
+%{\it S. Llavayol y A. Passeggi. In Prep.} 
+
+%{\it {M. J. Capiński} et al. arXiv:2506.06608}.
+
+\end{frame}
+
+\begin{frame}{Pendule avec for\c{c}age}
+
+Pendule avec for\c{c}age ($A \neq 0$, $\omega_0 > 0$):
+%\begin{equation*}
+\(    \label{defpendfor}
+    \ddot p(t) = -\omega^2 \sin(p(t)) + A \sin(\omega_0 t).\)
+%\end{equation*}
+%
+\bref{J.A. Blackburn et al.}{Physica D}{1987}
+%{\it \scriptsize \textit{J. A. Blackburn} et al., Physica D (1987).}
+%\textit{J. A. Blackburn} et al., Physica D 26, 385--395 (1987; Zbl 0613.58023)
+%VOIR AVEC ALEJANDRO Y SOFIA SI OK
+%SI NO VAN DER POL
+
+Technologie adaptative: {it\'eration 4.}  
+%Tecnología adaptativa: {iteración 4.}   
+\begin{center}
+\includegraphics[width=0.45\textwidth]{prexi/PF4.png}
+\end{center}
+
+%\begin{center}
+%Tecnologia adaptativa: {iteración 1.}    
+%\end{center}
+
+\bref{G. Bustos}{Estudio de métodos adaptativos para ecuaciones diferenciales (\url{10.6084/m9.figshare.30870962.v1})}{2025}
+
+%\medskip 
+%\bref{G. Bustos}{PREXI Pedeciba}{2025}.
+%{\it G. Bustos. PREXI Pedeciba 2025}. 
+%{\footnotesize Motivado por}
+
+\bref{S. Llavayol \& A. Passeggi}{In Prep}{2025}
+%\medsip
+
+%\bref{{M. J. Capiński} et al}{arXiv:2506.06608}{2025}
+
+%{\it S. Llavayol y A. Passeggi. In Prep.} 
+
+%{\it {M. J. Capiński} et al. arXiv:2506.06608}.
+
+%\medskip 
+%{\it G. Bustos. PREXI Pedeciba 2025}. Inspirado por
+
+%\medsip
+
+%{\it S. Llavayol y A. Passeggi. In Prep.} 
+
+%{\it {M. J. Capiński} et al. arXiv:2506.06608}.
+
+\end{frame}
+
+%\end{document}
+
+%\begin{frame}
+
+%\textit{J. A. Blackburn} et al., Physica D 26, 385--395 (1987; Zbl 0613.58023)
+
+%\textit{M. J. Capiński} et al., ``Conditions Implying Annular Chaos: Quantitative results and Computer Assisted Proofs'', Preprint, arXiv:2506.06608 [math.DS] (2025)
+
+%\begin{figure}[htbp]
+%    \centering
+
+    % Subfigura 1
+%    \begin{subfigure}[b]{0.8\textwidth}
+%        \includegraphics[width=\textwidth]{prexi/PF1.png}
+%        \caption{Primera Iteración.}
+%        \label{fig:PF1}
+%    \end{subfigure}
+%    \hfill % Espacio horizontal entre subfiguras
+    % Subfigura 2
+%    \begin{subfigure}[b]{0.8\textwidth}
+        %\includegraphics[width=\textwidth]{PF2.png}
+%        \caption{Segunda Iteración.}
+%        \label{fig:PF2}
+%    \end{subfigure}
+    % Subfigura 3
+%    \begin{subfigure}[b]{0.8\textwidth}
+%        %\includegraphics[width=\textwidth]{PF3.png}
+%        \caption{Tercera Iteración.}
+%        \label{fig:PF3}
+%    \end{subfigure}
+%    % Subfigura 4
+%    \begin{subfigure}[b]{0.8\textwidth}
+        %\includegraphics[width=\textwidth]{PF4.png}
+%        \caption{Cuarta Iteración.}
+%        \label{fig:PF4}
+%    \end{subfigure}
+%
+%\end{figure}
+
+%\end{frame}
+
+\section{Application (EDP)}
+
+\begin{frame}{Retour sur la premi\`ere simulation}
+    
+%    {Caso de prueba: Talón humano}
+    \begin{columns}
+        \column{0.17\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_model.png}
+            %\caption{Modelo de talón humano}
+        \end{figure}
+
+        \column{0.34\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/neumann.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        %\end{columns}
+    
+     \column{0.34\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/dirichlet.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        \end{columns}
+    
+\begin{itemize}
+    \item Application biomédicale : escarres.
+    \item \emph{Digital Twinning:} médecine personnalisée.
+    \item Modèle: hyperélasticité (Mooney-Rivlin).
+    %\item Cantidad de interés: esfuerzo de Von Mises localizado.
+\end{itemize}
+
+\bref{H.P. Bui et al.}{IJNMBE}{2025}
+
+%- **Hyperelasticity** → **Hiperelasticidad**
+%- **Quantity of Interest: Von Mises Stress** → **Cantidad de interés: Esfuerzo de Von Mises**
+
+\end{frame}
+
+\begin{frame}{Maillage et éléments finis}
+
+    \begin{columns}
+    %    \column{0.17\textwidth}
+    %    \begin{figure}
+    %        \includegraphics[width=\linewidth]{figs/heel_model.png}
+            %\caption{Modelo de talón humano}
+    %    \end{figure}
+
+        \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_back_iter0.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        %\end{columns}
+    
+     \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_front_iter0.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        \end{columns}
+
+\begin{itemize}
+    \item Maillage $\mathcal{M}_1$
+    %\item 
+    et éléments finis standard (FEniCS).
+    \item 
+    %
+    Déplacement $u(\mathcal{M}_1)$ et pression $p(\mathcal{M}_1)$.
+    
+    \item QoI:
+    %
+    $Q(\Pi(u(\mathcal{M}_1),p(\mathcal{M}_1)))$, 
+    
+    $\Pi$: 1er tenseur de Piola-Kirchhoff.
+\end{itemize}
+
+\bref{H.P. Bui et al.}{IJNMBE}{2025}
+
+\end{frame}
+
+\begin{frame}{Technologie DWR}
+
+Théorème (Becker \& Rannacher):
+
+\medskip
+
+Pour une EDP:  $\mathcal{A}(u,p;v,q) = \mathcal{L}(v,q) \qquad \forall (v,q) \in V\times Q.$
+
+Pour une méthode de Galerkin: $u(\mathcal{M}),p(\mathcal{M})$.
+
+\medskip
+
+Formule de représentation.
+%
+% WEIGHTED
+%Thanks to the dual system \eqref{eq:discrete_dual_problem}, we obtain expression of the error on $Q$ 
+%as the best approximation term involving the residual and the (exact) dual solution
+%(see \cite[Proposition 2.3]{becker-rannacher-2001}): 
+%\franz{THE KEYSTONE OF OUR METHOD IS THE REPRESENTATION FORMULA }
+%Then, %the error of quantity of interest can be accessed as
+%we make use of the following representation formula 
+%\franz{revoir ici $Q(u,p)$, etc}
+\begin{eqnarray*}
+&& \underbrace{Q(u,p) - Q(u(\mathcal{M}),p(\mathcal{M}))}_{\textrm{Erreur sur} \ Q }\\ &=& \min_{(v(\mathcal{M}),q(\mathcal{M})) \in V(\mathcal{M})\times Q(\mathcal{M})} r(u(\mathcal{M}),p(\mathcal{M}); \underbrace{z - v(\mathcal{M}), w - q(\mathcal{M})}_{\textrm{WEIGHTED}}) + R_m. %\label{eq:representation_DWR}
+\end{eqnarray*}
+%where %$\bv_h$ can be arbitrarily taken in $\bV_h$ and 
+%$R_m$ is the high-order remainder related to the error caused by the linearization of the nonlinear problem (the precise expression of which can be found in \cite{becker-rannacher-2001}). %In practice, $\bv_h$ can be taken as an interpolation of $\bz$ into $\bV_h$. 
+%In practice, this quantity is, hopefully, negligible.
+%
+%Note at this stage that there are various possibilities to represent the error on $Q$, which are detailed in \cite{becker-rannacher-2001}, and for instance, in \cite{rognes-logg-2013}, the authors make use of another representation formula (Proposition 2.4) which is then approximated. %\franz{(a completer eventuellement)}. 
+%
+%By neglecting the remaining part $R_m$, the absolute value of the error of quantity of interest can be estimated, 
+%Proceeding as usual in \emph{a posteriori} error estimation, \emph{i.e.,}
+%after performing integration by parts on the residual $r$, we localize the different contributions to the goal-oriented error as follows:
+%\begin{equation}
+%\lvert Q(\bu,\bpp) - Q(\bu_h,\bpp_h) \rvert \leq \sum_{K \in \mathcal{K}_h} \eta_K{((\bu_K,\bpp_K),(\bz_K,\bw_K))} + H.O.T.
+%\end{equation}
+%In the above expression, $K$ denotes any cell of the mesh $\mathcal{K}_h$, and expressions such as $\bu_K$ denote the local restriction of the finite element variable $\bu_h$ of the cell $K$. 
+
+% RESIDUAL 
+%We introduce $r(\bu_h,\bpp_h;\bv,\bq)$ the residual of Problem \eqref{eq:FEM_primal_weak} as
+\textrm{RESIDUAL:}
+\begin{equation*}
+r(u(\mathcal{M}),p(\mathcal{M});v,q) = \mathcal{L}(v,q) - \mathcal{A}(u(\mathcal{M}),p(\mathcal{M});v,q) \qquad \forall (v,q) \in V\times Q.
+\end{equation*}
+%This, roughly speaking, quantifies how well the hyperelasticity equations are approximated (it should tend to zero if the mesh is uniformly refined).
+
+% DUAL
+%One of the main ingredients of the DWR method is to solve an adjoint problem to extract information from the quantity of interest and get feedback about the regions where it is more, or less, influenced, by the approximation error. As a result, we compute a pair of dual variables
+%In practice, the dual solution $\bz$ is approximated numerically. For this purpose, we compute its finite element approximation 
+%$(\bz_h,\bw_h)$ by solving 
+%5
+\textrm{DUAL} (EDP adjointe)
+\begin{equation*}
+%\left\{
+\begin{array}{l}
+%\text{Hallar } ({z},w) \in {\bV}_h^0  \times \bQ_h \text{ such that } \\\noalign{\smallskip}
+(A')^*(u,p| {z},  {w};{v}, {q}) = Q'(u,p|{v},q) \quad \forall ({v},q) \in {V}  \times Q,
+\end{array}
+%\right.
+%\label{eq:discrete_dual_problem}
+\end{equation*}
+%\michel{verifier si c est prime-etoile ou etoile-prime}
+%\textcolor{red}{plutôt $A'^*$ au lieu de $A'$}
+%where $A'$ and $Q'$ denote the Fr\'echet derivative of $A$ and $Q$, respectively,
+%and $(A')^*$ is the adjoint form of $A'$. 
+%Then we extrapolate the solution in a finite element space of higher polynomial degree following \cite[Fig. 5.1]{rognes-logg-2013}. This function weights the residual in our estimator.
+
+%Dual 
+%Weighted 
+%Residual
+
+\bref{R. Becker \& R. Rannacher}{Acta Numerica}{2001}
+    
+\end{frame}
+
+\begin{frame}{Adaptation: init}
+
+    \begin{columns}
+
+        \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_back_iter0.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        %\end{columns}
+    
+     \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_front_iter0.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        \end{columns}
+
+\medskip
+
+Maillage $\mathcal{M}_1$.
+
+\begin{center}
+\textbf{SOLVE} $\rightarrow$
+\textbf{ESTIMATE} $\rightarrow$
+\textbf{MARK} $\rightarrow$
+\textbf{REFINE} %$\rightarrow$
+\end{center}
+
+\bref{H.P. Bui et al.}{IJNMBE}{2025}
+
+\end{frame}
+
+\begin{frame}{Adaptation: itération 1}
+
+    \begin{columns}
+
+        \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_back_iter1.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        %\end{columns}
+    
+     \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_front_iter1.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        \end{columns}
+
+\medskip
+
+Maillage $\mathcal{M}_2$.
+
+\begin{center}
+\textbf{SOLVE} $\rightarrow$
+\textbf{ESTIMATE} $\rightarrow$
+\textbf{MARK} $\rightarrow$
+\textbf{REFINE} %$\rightarrow$
+\end{center}
+
+\bref{H.P. Bui et al.}{IJNMBE}{2025}
+
+\end{frame}
+
+\begin{frame}{Adaptation: itération 2}
+
+    \begin{columns}
+
+        \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_back_iter2.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        %\end{columns}
+    
+     \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_front_iter2.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        \end{columns}
+
+\medskip
+
+Maillage $\mathcal{M}_3$.
+
+\begin{center}
+\textbf{SOLVE} $\rightarrow$
+\textbf{ESTIMATE} $\rightarrow$
+\textbf{MARK} $\rightarrow$
+\textbf{REFINE} %$\rightarrow$
+\end{center}
+
+\bref{H.P. Bui et al.}{IJNMBE}{2025}
+
+\end{frame}
+
+\begin{frame}{Adaptation: itération 3}
+
+    \begin{columns}
+
+        \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_back_iter3.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        %\end{columns}
+    
+     \column{0.40\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/heel_mesh_front_iter3.png}
+            %\caption{Presi\'on uniforme en el tal\'on}
+        \end{figure}
+        \end{columns}
+
+\medskip
+
+Maillage $\mathcal{M}_4$.
+
+\begin{center}
+\textbf{SOLVE} $\rightarrow$
+\textbf{ESTIMATE} $\rightarrow$
+\textbf{MARK} $\rightarrow$
+\textbf{REFINE} %$\rightarrow$
+\end{center}
+
+\bref{H.P. Bui et al.}{IJNMBE}{2025}
+
+\end{frame}
+
+\begin{frame}{Convergence}
+    
+%\color{ForestGreen}
+%\begin{figure}
+%\centering
+\begin{center}
+\begin{tikzpicture}\begin{loglogaxis}[
+width = .63\textwidth, 
+xlabel = \#$\mathcal{M}$ (ddl),
+ymin=1e-5,
+xmin=7000,
+xtick={1e3, 1e4, 1e5, 1e6}, % Adding 10^5 and 10^6 ticks
+xticklabels={$10^3$, $10^4$, $10^5$, $10^6$}, % Displaying ticks as 10^3, 10^4, etc.
+legend style = { at={(0,1.1)}, anchor=south west, legend columns =1, 
+			/tikz/column 2/.style={column sep = 10pt}}]
+
+\addplot coordinates { %l=k+1
+(9194.0,0.01196060163446209)
+(65073.0,0.005057358549271178)
+(460066.0,0.002138427169264763)
+};
+\addplot coordinates{%l=k+1
+(9194.0,0.014324452124308414)
+(15373.0,0.013762134122346307)
+(26517.0,0.005709433686578362)
+(56682.0,0.0017324685231048676)
+(111677.0,0.00014077780225921948)
+(234326.0,7.408352876760943e-05)
+};
+
+%\logLogSlopeTriangle{0.6}{0.3}{0.18}{1}{blue};
+\legend{$|Q(\mathcal{M})-Q|/|Q|$ uniforme,$| Q(\mathcal{M})-Q|/|Q|$ adaptation}
+\end{loglogaxis}
+\end{tikzpicture}%}
+\end{center}
+%\quad
+%\begin{tikzpicture}\begin{semilogxaxis}[
+%width = .49\textwidth, 
+%xlabel = \# degrees of freedom, 
+%ymin=-1, ymax=2,
+%xmin=7000,
+%xtick={1e3, 1e4, 1e5, 1e6}, % Adding 10^5 and 10^6 ticks
+%xticklabels={$10^3$, $10^4$, $10^5$, $10^6$}, % %Displaying ticks as 10^3, 10^4, etc.
+%legend style = { at={(0,1.1)}, anchor=south west, %legend columns =1, 
+%			/tikz/column 2/.style={column sep = 10pt}}]
+
+%\addplot coordinates{%l=k+1
+%(9194.0,0.8036576321194336)
+%(15373.0,1.077093636436576)
+%(26517.0,0.8106325777156606)
+%(56682.0,0.44161057268422316)
+%(111677.0,0.06685253936226616)
+%(234326.0,0.06420055919914867)
+%};
+
+%%\logLogSlopeTriangle{0.6}{0.3}{0.18}{2}{blue};
+%\legend{%$[Q(u_h)-Q(u)]/\eta_h$,
+%$[Q(u_h)-Q(u)]/\sum_T\eta_T$}
+%\end{semilogxaxis}
+%\end{tikzpicture}
+%\caption{Second test case (Human heel undergone surface pressure). Relative error of discretisation (left) and efficiency of the estimator (right).}
+%\label{fig:nonlinear/heel_error_norms}
+%\end{figure}
+
+    %\textcolor{ForestGreen}
+%The error is computed thanks to a solution with 
+Référence:
+$1.7\times 10^6$ ddl. %degrees of freedoms.}
+
+%Curvas de convergencia    
+    
+\end{frame}
+
+\section{Conclusion et perspectives}
+% Version Expeditive
+
+\begin{frame}{En cours}
+
+%En progreso:
+
+\bigskip
+\begin{itemize}
+    \item Bornes explicites
+    
+    // interval aritmetics \& chaos
+    
+    \textit{avec S. Llavayol, A. Passeggi, F. Tal, M. Velasco}
+    %Sofia, Alejandro, Mauricio, Fabio
+    
+    // reachability 
+    
+    \textit{avec J.P. Borthagaray, M. Forets, J. Perez, T. Whadhawan}
+    %Marcelo, Jorge, Juan Pablo, Tanvi}
+    
+    // maillages endommagés 
+    
+    \textit{con C. Lobos, M. Duprez, Z. Tang}
+    
+    \medskip
+    
+    % Mettre Blog de Marcelo
+    \item Biomécanique / médecine personnalisée
+    
+    \begin{itemize}
+        \item Erreurs de modèles
+    
+        \item Techniques de discrétisation récentes (polytopales, ML)
+        
+        \item Temps réel (GPU, Cloud)
+        
+        \item \emph{Data-driven}
+        
+        \item \emph{Augmented reality}
+    \end{itemize}
+    
+
+    \textit{avec St\'ephane Bordas, Raphael Bulle, Lucas Curci, Michel Duprez, Martin Genet, Thomas Richter, Pierre-Yves Rohan, Thomas Wick}
+
+    %Lucas, Martin, Pierre-Yves
+    
+    %Multi-goal
+    
+    %Multi-fisics 
+    
+    %Thomas Richter, Thomas Wick, Pierre Yves Rohan, Michel 
+    
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Références 1/2}
+    
+\begin{itemize}
+    \item Référence historique: 
+    
+    \textit{I. Babuška} and \textit{W. C. Rheinboldt}, 
+    
+    SIAM J. Numer. Anal. 15, 736--754 (1978) %; Zbl 0398.65069)
+    
+    \item Cours de Ricardo Nochetto:
+    \url{https://math.umd.edu/~rhn/lectures.html} 
+    
+    \item Travaux en lien:
+    
+    \begin{itemize}
+        \item Contact et frottement en élasticité 
+        %
+        %\smallskip
+        %
+        (avec Rodolfo Araya, Mathieu Fabre, Patrick Hild, Yves Renard \& J\'er\^ome Pousin):
+        
+        \smallskip
+        
+        \textit{F. Chouly} et al., IMA J. Numer. Anal. 38, No. 2, 921--954 (2018) %; Zbl 1477.65204)
+
+\medskip
+
+        \item Intégration à FEniCS + extensions (fractionnaire, etc):
+        
+        \smallskip
+        
+       Thèse de Rapha\"el Bulle
+
+        \smallskip
+        
+        (avec St\'ephane Bordas, Jack Hale, Alexei Lozinski \& Olga Barrera)
+        
+        \textit{R. Bulle} et al., Comput. Math. Appl. 131, 103--123 (2023) %; Zbl 1524.65767)
+        
+        \url{https://rbulle.github.io/}
+
+    \end{itemize}
+    
+    
+\end{itemize}    
+    
+\end{frame}
+
+\begin{frame}{Références 2/2}
+
+{\footnotesize
+
+Jupyter Notebook pour l'oscillateur harmonique:
+\url{https://doi.org/10.6084/m9.figshare.30747347}
+
+%Chouly, Franz (2025). Discover simulation errors with the harmonic oscillator.. figshare. Software. https://doi.org/10.6084/m9.figshare.30747347.v1
+
+\medskip
+
+\bref{G. Bustos}{Estudio de métodos adaptativos para ecuaciones diferenciales (\url{10.6084/m9.figshare.30870962.v1})}{2025}
+
+%FIGSHARE DE GUILLERMO
+
+\medskip
+
+\url{https://eu-maths-in.eu/eu-maths-in-success-stories-ebook/} (Pages 14--15)
+
+\medskip
+
+Huu Phuoc Bui, Michel Duprez, Pierre-Yves Rohan, Arnaud Lejeune, Stéphane P. A. Bordas, Marek Bucki, Franz Chouly.
+\textit{Enhancing Biomechanical Simulations Based on a Posteriori Error Estimates: The Potential of Dual-Weighted Residual-Driven Adaptive Mesh Refinement.} IJNMBE, 41, e3897 (2025).
+\url{https://doi.org/10.1002/cnm.3897}
+
+%
+%First published: 16 January 2025 https://doi.org/10.1002/cnm.3897
+%Volume41, Issue1
+
+%January 2025
+
+%e3897
+
+\medskip
+
+\url{https://huuphuocbui.perso.math.cnrs.fr/simulations.html}
+
+
+\medskip
+
+% Mettre le code ETC
+
+Advances in Applied Mechanics
+
+\url{https://www.sciencedirect.com/bookseries/advances-in-applied-mechanics}. 
+Volumes 58--61.
+\textit{Error control, adaptive discretizations and applications, part 1--4.} Editors: Franz Chouly, St\'ephane Bordas, Roland Becker, Pascal Omnes.
+
+}
+    
+\end{frame}
+
+\end{document}
+
+\section{Suplementos}
+
+\begin{frame}{Suplementos}
+
+\begin{center}
+  {\Large Suplementos}
+\end{center}
+    
+\end{frame}
+
+
+\section{DWR de Base}
+
+\begin{frame}{Contexto}
+    \begin{block}{Importancia de las simulaciones biomecánicas}
+        \begin{itemize}
+            \item Los modelos de elementos finitos (FEM) son ampliamente utilizados para estudiar la fisiología de tejidos biológicos blandos.
+            \item Aplicaciones: crecimiento de tumores, aterosclerosis, enfermedades degenerativas, desarrollo de dispositivos médicos.
+            \item Desafío: la confiabilidad de los resultados depende en gran medida de la calidad de la malla.
+        \end{itemize}
+    \end{block}
+    \begin{alertblock}{Problema}
+        \begin{itemize}
+            \item ¿Cómo garantizar la precisión de las simulaciones optimizando el costo computacional?
+            \item ¿Cómo estimar y controlar el error de discretización?
+        \end{itemize}
+    \end{alertblock}
+\end{frame}
+
+%\subsection{Objetivos}
+\begin{frame}{Objetivos}
+    \begin{exampleblock}{Objetivos del estudio}
+        \begin{itemize}
+            \item Implementar estimaciones de error \emph{a posteriori} para cantidades de interés específicas.
+            \item Utilizar el método de residuos ponderados duales (DWR) para el refinamiento adaptativo de mallas.
+            \item Validar la metodología en casos de prueba realistas en biomecánica.
+        \end{itemize}
+    \end{exampleblock}
+\end{frame}
+
+%\section{Métodos}
+%\subsection{Modelado de tejidos hiperelásticos}
+\begin{frame}{Modelado de tejidos hiperelásticos}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \begin{block}{Ecuaciones básicas}
+            \begin{itemize}
+                \item Tensor de deformación de Cauchy-Green derecho: $C = F^T \cdot F$.
+                \item Tensor de tensiones de Piola-Kirchhoff: $\Pi = \frac{\partial W}{\partial F}$.
+                \item Leyes constitutivas: Mooney-Rivlin, Gent, Haines-Wilson.
+            \end{itemize}
+        \end{block}
+
+        \column{0.3\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/geometry.jpg}
+            \caption{Geometría de una muestra de silicona.}
+        \end{figure}
+    \end{columns}
+\end{frame}
+
+%\subsection{Estimación de error y refinamiento adaptativo}
+\begin{frame}{Estimación de error y refinamiento adaptativo}
+    \begin{block}{Método DWR}
+        \begin{itemize}
+            \item Resolución de un problema dual para extraer los pesos de sensibilidad.
+            \item Estimación del error en una cantidad de interés: $|Q(u,p)-Q(u,p)|$.
+            \item Uso de diferenciación automática para calcular las derivadas.
+        \end{itemize}
+    \end{block}
+
+    \begin{alertblock}{Algoritmo de refinamiento}
+        \begin{itemize}
+            \item Inicialización con una malla gruesa.
+            \item Resolución del problema primal y dual.
+            \item Cálculo del estimador de error $\eta_K$ y marcado de elementos.
+            \item Refinamiento de los elementos marcados.
+        \end{itemize}
+    \end{alertblock}
+\end{frame}
+
+%\section{Resultados}
+%\subsection{Caso de prueba: Muestra de silicona}
+\begin{frame}{Caso de prueba: Muestra de silicona}
+    \begin{columns}
+        \column{0.2\textwidth}
+        \begin{figure}
+            \includegraphics[width=\linewidth]{figs/silicone_refine_mesh.png}
+            \caption{Malla refinada para el modelo Haines-Wilson.}
+        \end{figure}
+
+        \column{0.6\textwidth}
+        \begin{table}
+            \centering
+            {\scriptsize
+            \begin{tabular}{|c|c|c|}\hline
+                Ley & Error de modelo & Error de discretización \\\hline
+                Mooney-Rivlin & 17\% & 1.3\% \\\hline
+                Gent & 2.1\% & 1.3\% \\\hline
+                Haines-Wilson & 0.5\% & 1.1\% \\\hline
+            \end{tabular}}
+            \caption{Errores relativos para diferentes leyes constitutivas.}
+        \end{table}
+    \end{columns}
+\end{frame}
+
+%\subsection{Caso de prueba: Talón humano}
+%\begin{frame}{Caso de prueba: Talón humano}
+%    \begin{columns}
+%        \column{0.5\textwidth}
+%        \begin{figure}
+%            \includegraphics[width=\linewidth]{figs/heel_model.png}
+%            \caption{Modelo de talón humano.}
+%        \end{figure}
+%
+%        \column{0.5\textwidth}
+%        \begin{figure}
+            %\includegraphics[width=\linewidth]{figs/nonlinear/heel_error_norms.pdf}
+%            \caption{Convergencia del error bajo refinamiento uniforme y adaptativo.}
+%        \end{figure}
+%    \end{columns}
+%\end{frame}
+
+%\section{Discusión}
+%\subsection{Balance y perspectivas}
+\begin{frame}{Balance y perspectivas}
+    \begin{block}{Balance}
+        \begin{itemize}
+            \item El método DWR permite controlar eficazmente el error de discretización.
+            \item Validación en casos de prueba realistas y comparación con datos experimentales.
+            \item Implementación genérica y flexible gracias a la diferenciación automática.
+        \end{itemize}
+    \end{block}
+
+    \begin{exampleblock}{Perspectivas}
+        \begin{itemize}
+            \item Combinación con técnicas de selección de modelos.
+            \item Integración en software de simulación biomecánica de uso común.
+            \item Estudio de casos más complejos y validación clínica.
+        \end{itemize}
+    \end{exampleblock}
+\end{frame}
+
+%\section{Conclusión}
+\begin{frame}{Conclusión}
+  %  \begin{center}
+ %       \Large{¡Muchas gracias por su atención!}
+   % \end{center}
+    \begin{block}{Referencias y código}
+        \begin{itemize}
+            \item Código disponible en línea: \url{https://github.com/michelduprez/DWR-hyperelastic-soft-tissue}
+            \item Artículo detallado: \url{https://figshare.com/articles/...}
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+%\section{casi el Fin}
+
+%\begin{frame}
+
+%17:40-18:30 Franz Chouly (CMAT-FCIEN-Uruguay)
+%    Título: Estimación del error en simulaciones numéricas
+%    Ver resumen
+%
+%    Las simulaciones numéricas de sistemas físicos no predicen exactamente el comportamiento de dichos sistemas. Las diferencias entre simulaciones y el sistema real se pueden explicar por varias fuentes de error, particularmente errores de modelo, errores de discretización y errores numéricos. En esta charla, nos enfocaremos en el error de discretización para sistemas distribuidos, provocados por métodos tipo elementos finitos. Veremos herramientas como estimadores a posteriori que permiten estimar el error y controlarla mediante adaptación de mallas. Presentaremos ejemplos inspirados por la física, la mecánica y la biomecánica.
+%
+
+%Debut (il faut tout faire en espagnol)
+
+%Simulation TALON
+%Dire : nombres + visualisations
+%Algorithme a produit ces nombres :
+%calcul scientifique, computational mathematics
+%Ce algorithme se base sur un modele math :
+%EDOs, EDPs (mais aussi proc aleatoire, etc) Integro Diffe (Non local)
+
+%* Analyse numerique: branche de l'analyse qui etudie les proprietes general de ces algorithmes
+
+%* Modele physico-matematico predictivo
+%Input Output
+%Parameters
+%EDP/EDO  Principes physiques (thermo,meca)
+%+ Parametres physiques et lois ad-hoc
+%(loi de Fourier, diffusion thermique)
+
+%Ensuite prendre oscillateur harmonique (ressort, pendule, circuit LRC)
+
+%\end{frame}
+
+\end{document}
